@@ -3,7 +3,7 @@
 Shared parts of Telegram bots on Bun. No runtime dependencies.
 
 ```sh
-bun add github:alex-mextner/telegram-bot-kit#v0.1.0
+bun add github:ULTRA-BOTS/telegram-bot-kit#v0.2.1
 ```
 
 ## Voice messages: `telegram-bot-kit/voice`

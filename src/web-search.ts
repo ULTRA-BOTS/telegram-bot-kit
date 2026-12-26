@@ -20,7 +20,10 @@ export interface WebSearchAnswer {
 }
 
 export class WebSearchError extends Error {
-  /** `nothing_found`, `incomplete`, `invalid_response` or an error code of the search tool. */
+  /**
+   * `private_data`, `nothing_found`, `incomplete`, `invalid_response` or an error code of the
+   * search tool.
+   */
   readonly code: string;
 
   constructor(code: string) {
@@ -45,7 +48,23 @@ const SYSTEM = [
   'Plain text only, no Markdown.',
 ].join(' ');
 
+const EMAIL_OR_HANDLE = /[^\s@]+@[^\s@]+\.[^\s@]+|(?:^|\s)@\w{3,}/u;
+const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,}/iu;
+const DATE = /\b\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b|\b\d{1,2}:\d{2}\b/gu;
+/** Seven or more digits in a row, separators allowed: a phone, card or account number. */
+const LONG_NUMBER = /\d(?:[ ().-]?\d){6,}/u;
+
+/** A model may copy a contact, card or account number into a query; that must not leave the bot. */
+export function hasPrivateData(query: string): boolean {
+  const text = query.normalize('NFKC');
+  return (
+    EMAIL_OR_HANDLE.test(text) || IBAN.test(text) || LONG_NUMBER.test(text.replace(DATE, ' | '))
+  );
+}
+
+/** Throws a `private_data` WebSearchError for a query that must not leave the bot. */
 export function webSearchRequest(input: WebSearchQuery) {
+  if (hasPrivateData(input.query)) throw new WebSearchError('private_data');
   const canDisableThinking = /haiku/i.test(input.model);
   const today = (input.now ?? new Date()).toISOString().slice(0, 10);
   return {
